@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SeedFight - AI 卡牌对战游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 375px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.3);
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* 导航标签 */
+        .nav-tabs {
+            display: flex;
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 375px;
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 1000;
+        }
+
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            padding: 12px 0;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #888;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        .nav-icon {
+            font-size: 24px;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .nav-text {
+            font-size: 12px;
+        }
+
+        /* 首页 */
+        .page {
+            display: none;
+            padding: 20px;
+            padding-bottom: 80px;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* 玩家信息栏 */
+        .player-header {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ffd700, #ff6b6b);
+            margin-right: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            border: 3px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .player-info h2 {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .player-level {
+            display: inline-block;
+            background: linear-gradient(135deg, #ffd700, #ff6b6b);
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        /* 主力卡牌展示 */
+        .main-card {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), rgba(255, 107, 107, 0.1));
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .main-card::before {
+            content: '⭐ 主力卡牌';
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 12px;
+            color: #ffd700;
+        }
+
+        .card-display {
+            width: 100%;
+            height: 280px;
+            background: linear-gradient(180deg, #2a2a4a, #1a1a2e);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .card-image {
+            width: 180px;
+            height: 240px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .card-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .stat-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #888;
+            margin-top: 3px;
+        }
+
+        /* 快速入口按钮 */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 107, 107, 0.2));
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(255, 215, 0, 0.2);
+        }
+
+        .action-icon {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        .action-text {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .action-sub {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        /* 对战模式选择 */
+        .mode-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mode-card:hover {
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        .mode-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .mode-icon {
+            font-size: 32px;
+            margin-right: 15px;
+        }
+
+        .mode-title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .mode-desc {
+            color: #888;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        .mode-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #ffd700;
+        }
+
+        /* 卡牌生成页面 */
+        .upload-area {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px dashed rgba(255, 215, 0, 0.3);
+            border-radius: 16px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-area:hover {
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.05);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .style-selector {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .style-option {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .style-option:hover, .style-option.selected {
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        .style-icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .style-name {
+            font-size: 12px;
+        }
+
+        .input-field {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 15px;
+            width: 100%;
+            color: #fff;
+            font-size: 14px;
+            margin-bottom: 15px;
+            resize: vertical;
+        }
+
+        .input-field::placeholder {
+            color: #666;
+        }
+
+        .generate-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #ffd700, #ff6b6b);
+            border: none;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #1a1a2e;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 215, 0, 0.3);
+        }
+
+        .cost-info {
+            text-align: center;
+            color: #888;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+
+        /* 卡牌详情 - 六维图 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-bar {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .stat-name {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .stat-progress {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .stat-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ff6b6b);
+            border-radius: 4px;
+            transition: width 0.5s;
+        }
+
+        /* 稀有度标签 */
+        .rarity-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .rarity-UR { background: linear-gradient(135deg, #ffd700, #ffaa00); color: #000; }
+        .rarity-SSR { background: linear-gradient(135deg, #a855f7, #7c3aed); color: #fff; }
+        .rarity-SR { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; }
+        .rarity-R { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; }
+        .rarity-N { background: linear-gradient(135deg, #9ca3af, #6b7280); color: #fff; }
+
+        /* 技能卡片 */
+        .skill-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-left: 4px solid #ffd700;
+        }
+
+        .skill-name {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .skill-desc {
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* 标题样式 */
+        .page-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+            background: linear-gradient(135deg, #ffd700, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* 货币显示 */
+        .currency-bar {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .currency-item {
+            text-align: center;
+        }
+
+        .currency-value {
+            font-size: 16px;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .currency-label {
+            font-size: 11px;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 首页 -->
+        <div id="home" class="page active">
+            <div class="player-header">
+                <div class="avatar">🦸</div>
+                <div class="player-info">
+                    <h2>训练师 <span class="rarity-badge rarity-UR">UR</span></h2>
+                    <span class="player-level">LV.45</span>
+                </div>
+            </div>
+
+            <div class="currency-bar">
+                <div class="currency-item">
+                    <div class="currency-value">12,580</div>
+                    <div class="currency-label">💰 金币</div>
+                </div>
+                <div class="currency-item">
+                    <div class="currency-value">320</div>
+                    <div class="currency-label">💎 钻石</div>
+                </div>
+                <div class="currency-item">
+                    <div class="currency-value">1,250</div>
+                    <div class="currency-label">🏆 竞技币</div>
+                </div>
+            </div>
+
+            <div class="main-card">
+                <div class="card-display">
+                    <div class="card-image">🐉</div>
+                </div>
+                <h3 style="text-align: center; margin-bottom: 15px;">烈焰龙神 <span class="rarity-badge rarity-SSR">SSR</span></h3>
+                <div class="card-stats">
+                    <div class="stat-item">
+                        <div class="stat-value">8,520</div>
+                        <div class="stat-label">❤️ 生命</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">2,340</div>
+                        <div class="stat-label">⚔️ 攻击</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">1,890</div>
+                        <div class="stat-label">🛡️ 防御</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">156</div>
+                        <div class="stat-label">⚡ 速度</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">32%</div>
+                        <div class="stat-label">🎯 暴击</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">LV.67</div>
+                        <div class="stat-label">⭐ 等级</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="quick-actions">
+                <div class="action-btn" onclick="showPage('battle')">
+                    <div class="action-icon">⚔️</div>
+                    <div class="action-text">快速对战</div>
+                    <div class="action-sub">PvP 排位赛</div>
+                </div>
+                <div class="action-btn" onclick="showPage('adventure')">
+                    <div class="action-icon">🗺️</div>
+                    <div class="action-text">冒险模式</div>
+                    <div class="action-sub">PvC 挑战</div>
+                </div>
+                <div class="action-btn" onclick="showPage('upload')">
+                    <div class="action-icon">📸</div>
+                    <div class="action-text">卡牌生成</div>
+                    <div class="action-sub">照片变卡牌</div>
+                </div>
+                <div class="action-btn" onclick="showPage('training')">
+                    <div class="action-icon">💪</div>
+                    <div class="action-text">养成中心</div>
+                    <div class="action-sub">升级·技能</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 对战页面 -->
+        <div id="battle" class="page">
+            <h1 class="page-title">⚔️ 选择对战模式</h1>
+            
+            <div class="mode-card">
+                <div class="mode-header">
+                    <div class="mode-icon">🏆</div>
+                    <div class="mode-title">排位赛</div>
+                </div>
+                <div class="mode-desc">积分对战，提升段位赢取赛季奖励</div>
+                <div class="mode-info">
+                    <span>当前段位：黄金 III</span>
+                    <span>⭐ 积分 2,340</span>
+                </div>
+            </div>
+
+            <div class="mode-card">
+                <div class="mode-header">
+                    <div class="mode-icon">👥</div>
+                    <div class="mode-title">友谊赛</div>
+                </div>
+                <div class="mode-desc">邀请好友一起对战，无段位压力</div>
+                <div class="mode-info">
+                    <span>在线好友：12</span>
+                    <span>🎮 房间创建</span>
+                </div>
+            </div>
+
+            <div class="mode-card">
+                <div class="mode-header">
+                    <div class="mode-icon">🐲</div>
+                    <div class="mode-title">冒险模式</div>
+                </div>
+                <div class="mode-desc">PvC 挑战，探索剧情解锁稀有卡牌</div>
+                <div class="mode-info">
+                    <span>章节 3-5 未通关</span>
+                    <span>💎 首通奖励</span>
+                </div>
+            </div>
+
+            <div class="mode-card">
+                <div class="mode-header">
+                    <div class="mode-icon">📅</div>
+                    <div class="mode-title">每日挑战</div>
+                </div>
+                <div class="mode-desc">特殊规则挑战，赢取限定奖励</div>
+                <div class="mode-info">
+                    <span>剩余次数：3/5</span>
+                    <span>🎁 今日主题：速度战</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 卡牌生成页面 -->
+        <div id="upload" class="page">
+            <h1 class="page-title">📸 生成新卡牌</h1>
+            
+            <div class="upload-area">
+                <div class="upload-icon">📷</div>
+                <h3>拍照/上传照片</h3>
+                <p style="color: #888; margin-top: 10px;">支持：自拍 / 朋友 / 宠物 / 手办</p>
+            </div>
+
+            <h3 style="margin-bottom: 15px;">选择卡牌风格：</h3>
+            <div class="style-selector">
+                <div class="style-option selected">
+                    <div class="style-icon">🎨</div>
+                    <div class="style-name">2D</div>
+                </div>
+                <div class="style-option">
+                    <div class="style-icon">🎭</div>
+                    <div class="style-name">3D</div>
+                </div>
+                <div class="style-option">
+                    <div class="style-icon">👾</div>
+                    <div class="style-name">像素</div>
+                </div>
+                <div class="style-option">
+                    <div class="style-icon">📷</div>
+                    <div class="style-name">写实</div>
+                </div>
+            </div>
+
+            <h3 style="margin-bottom: 15px;">战术提示词（可选）：</h3>
+            <textarea class="input-field" rows="4" placeholder="输入战斗风格描述，例如：aggressive, defensive, quick attacks, powerful combos..."></textarea>
+
+            <div class="cost-info">
+                预计消耗：100 金币 | 生成时间：约 30 秒
+            </div>
+
+            <button class="generate-btn">✨ 开始生成</button>
+        </div>
+
+        <!-- 养成中心 -->
+        <div id="training" class="page">
+            <h1 class="page-title">💪 养成中心</h1>
+            
+            <div class="main-card">
+                <div class="card-display">
+                    <div class="card-image">🐉</div>
+                </div>
+                <h3 style="text-align: center; margin-bottom: 15px;">烈焰龙神 <span class="rarity-badge rarity-SSR">SSR</span></h3>
+                
+                <div class="stats-grid">
+                    <div class="stat-bar">
+                        <div class="stat-name">❤️ 生命值</div>
+                        <div class="stat-progress">
+                            <div class="stat-fill" style="width: 85%;"></div>
+                        </div>
+                    </div>
+                    <div class="stat-bar">
+                        <div class="stat-name">⚔️ 攻击力</div>
+                        <div class="stat-progress">
+                            <div class="stat-fill" style="width: 78%;"></div>
+                        </div>
+                    </div>
+                    <div class="stat-bar">
+                        <div class="stat-name">🛡️ 防御力</div>
+                        <div class="stat-progress">
+                            <div class="stat-fill" style="width: 72%;"></div>
+                        </div>
+                    </div>
+                    <div class="stat-bar">
+                        <div class="stat-name">⚡ 速度</div>
+                        <div class="stat-progress">
+                            <div class="stat-fill" style="width: 65%;"></div>
+                        </div>
+                    </div>
+                    <div class="stat-bar">
+                        <div class="stat-name">🎯 暴击率</div>
+                        <div class="stat-progress">
+                            <div class="stat-fill" style="width: 80%;"></div>
+                        </div>
+                    </div>
+                    <div class="stat-bar">
+                        <div class="stat-name">🔋 能量回复</div>
+                        <div class="stat-progress">
+                            <div class="stat-fill" style="width: 70%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="margin-bottom: 15px;">🎯 技能列表</h3>
+            <div class="skill-card">
+                <div class="skill-name">🔥 龙炎吐息</div>
+                <div class="skill-desc">对敌方造成 200% 攻击力的火焰伤害，30% 概率点燃</div>
+            </div>
+            <div class="skill-card">
+                <div class="skill-name">🛡️ 龙鳞护盾</div>
+                <div class="skill-desc">提升 50% 防御力，持续 2 回合，冷却 3 回合</div>
+            </div>
+            <div class="skill-card">
+                <div class="skill-name">⚡ 龙之怒</div>
+                <div class="skill-desc">终极技能：对敌方造成 350% 攻击力的真实伤害</div>
+            </div>
+
+            <div class="quick-actions" style="margin-top: 20px;">
+                <div class="action-btn">
+                    <div class="action-icon">⬆️</div>
+                    <div class="action-text">升级</div>
+                    <div class="action-sub">消耗经验药水</div>
+                </div>
+                <div class="action-btn">
+                    <div class="action-icon">⭐</div>
+                    <div class="action-text">升星</div>
+                    <div class="action-sub">突破品质上限</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部导航 -->
+        <div class="nav-tabs">
+            <div class="nav-item active" onclick="showPage('home')">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-text">首页</span>
+            </div>
+            <div class="nav-item" onclick="showPage('battle')">
+                <span class="nav-icon">⚔️</span>
+                <span class="nav-text">对战</span>
+            </div>
+            <div class="nav-item" onclick="showPage('upload')">
+                <span class="nav-icon">🃏</span>
+                <span class="nav-text">卡牌</span>
+            </div>
+            <div class="nav-item" onclick="showPage('training')">
+                <span class="nav-icon">💪</span>
+                <span class="nav-text">养成</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showPage(pageId) {
+            // 隐藏所有页面
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // 显示目标页面
+            document.getElementById(pageId).classList.add('active');
+            
+            // 更新导航状态
+            document.querySelectorAll('.nav-item').forEach((item, index) => {
+                item.classList.remove('active');
+                const pages = ['home', 'battle', 'upload', 'training'];
+                if (pages[index] === pageId) {
+                    item.classList.add('active');
+                }
+            });
+            
+            // 滚动到顶部
+            window.scrollTo(0, 0);
+        }
+
+        // 风格选择器交互
+        document.querySelectorAll('.style-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('.style-option').forEach(o => o.classList.remove('selected'));
+                this.classList.add('selected');
+            });
+        });
+    </script>
+</body>
+</html>
